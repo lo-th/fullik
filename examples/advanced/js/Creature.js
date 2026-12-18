@@ -332,7 +332,7 @@ gizmoGroup.children
 const gui = new UIL.Gui({ w:240, topClose: 'right' })
 gui.add( 'title',  { name:'DINO IK', weight:'bold', align:'center' })
 
-gui.add( gizmo, 'visible' ).onChange( (v)=>{ rigHelper.visible=v })
+gui.add( gizmo, 'visible', {rename:'debug'} ).onChange( (v)=>{ rigHelper.visible=v })
 
 gui.add( dinoIK, 'weight', { min:0, max:1.0, step:0.01 } )
 

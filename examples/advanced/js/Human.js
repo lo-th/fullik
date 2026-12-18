@@ -220,7 +220,7 @@ gui.add( option, 'weight', { min:0, max:1, step:0.01 }  ).onChange( (v) => biped
 gui.add( option, 'damping', { min:0, max:1, step:0.01 }  ).onChange( (v) => biped.setDamping( v ) )
 gui.add( option, 'foot_ik', {} ).onChange( (v) => { footIK.enabled = v; if ( !v ) footIK.reset(); } )
 gui.add( option, 'look_at', {} ).onChange( (v) => { lookAt.weight = v ? 1.0 : 0.0; } )
-gui.add( option, 'walking', {} )
+//gui.add( option, 'walking', {} )
 gui.add( option, 'debug', {} ).onChange( (v)=> { gizmo.setVisible( v ) } )
 gui.add( option, 'pause', { rename:'PAUSE', onName:'PLAY', mode:1 } )
 
