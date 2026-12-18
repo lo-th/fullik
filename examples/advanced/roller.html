@@ -3,8 +3,12 @@
 <head>
 	<meta charset="UTF-8" />
 	<title>ROLLER IK</title>
+	<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <link rel="shortcut icon" href="../../favicon.ico">
 	<style>
-		body { margin: 0; overflow: hidden; background: #14171a; font-family: system-ui, sans-serif; color: #eee; }
+		body { margin: 0; overflow: hidden; background: #14171a; font-family:"Lucida Console", Monaco, monospace; font-size: 14px;  color:#969796;  }
+		#debug { position:absolute; bottom:10px; left:10px; width:100%; text-align:left; pointer-events:none;}
+        #link { position:absolute; bottom:10px; right:10px; width:200px; text-align:right; pointer-events:auto; cursor:pointer; }
 	</style>
 	<script type="importmap">
 	{
@@ -17,7 +21,12 @@
 	</script>
 </head>
 <body>
-
+<div id="debug">Basic human test</div>
+<div id="link">FIK GITHUB</div>
+<script type="module">
+	let link = document.getElementById('link');
+    link.addEventListener('click', ()=>{ window.open("https://github.com/lo-th/fullik", "_blank") }, false );
+</script>
 <script type="module" src='./js/Roller.js'></script>
 
 </body>

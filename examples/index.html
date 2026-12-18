@@ -3,6 +3,7 @@
 	<head>
 		<meta charset="utf-8">
 		<title>fiK</title>
+        <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
         <link rel="shortcut icon" href="../favicon.ico">
 		<style>
 			body {
@@ -33,7 +34,7 @@
 	</head>
 <body>
 <div id="debug"></div>
-<div id="link">FULLIK GITHUB</div>
+<div id="link">FIK GITHUB</div>
 
 <script type="importmap">
 {
@@ -74,7 +75,7 @@
     let debug = document.getElementById('debug');
 
     let link = document.getElementById('link');
-    link.addEventListener('click', function(){window.location.assign('https://github.com/lo-th/fullik');}, false );
+    link.addEventListener('click', ()=>{ window.open("https://github.com/lo-th/fullik", "_blank") }, false );
 
     //let fileName = '';
 
