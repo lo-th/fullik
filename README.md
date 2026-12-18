@@ -15,7 +15,7 @@ Optimization of library and add wiggle chain.<br>
 
 ## Roadmap
 
-Clean tools, add doc, and more demo.<br> 
+Clean tools, add doc and more demo.<br> 
 
 ## Usage
 
