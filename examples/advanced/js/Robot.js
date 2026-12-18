@@ -134,7 +134,7 @@ const gui = new UIL.Gui({ w:240, topClose: 'right' })
 gui.add( 'title',  { name:'DYNAMIC IK', weight:'bold', align:'center' })
 gui.add( option, 'weight', { min:0, max:1, step:0.01 }  ).onChange( (v) => biped.setWeight( v ) )
 gui.add( option, 'damping', { min:0, max:1, step:0.01 }  ).onChange( (v) => biped.setDamping( v ) )
-gui.add( option, 'foot_ik', {} ).onChange( (v) => { footIK.enabled = v; if ( !v ) footIK.reset(); } )
+/*gui.add( option, 'foot_ik', {} ).onChange( (v) => { footIK.enabled = v; if ( !v ) footIK.reset(); } )
 gui.add( option, 'look_at', {} ).onChange( (v) => { lookAt.weight = v ? 1.0 : 0.0; } )
 gui.add( option, 'walking', {} )
 gui.add( option, 'debug', {} ).onChange( (v)=> { gizmo.setVisible( v ) } )
@@ -147,7 +147,7 @@ gui.add(option, 'A4', { min:-185, max:185, step:1 }  ).onChange( (v) => setAngle
 gui.add(option, 'A5', { min:-120, max:120, step:1 }  ).onChange( (v) => setAngle( bones.A5, v, 'Y' ) )
 gui.add(option, 'A6', { min:-350, max:350, step:1 }  ).onChange( (v) => setAngle( bones.A6, v ) )
 
-gui.add(option, 'P', { min:-0.025, max:0, step:0.001, precision:3 }  ).onChange( (v) => { setLocalOffset( bones.P1, v ); setLocalOffset( bones.P2, -v );} )
+gui.add(option, 'P', { min:-0.025, max:0, step:0.001, precision:3 }  ).onChange( (v) => { setLocalOffset( bones.P1, v ); setLocalOffset( bones.P2, -v );} )*/
 
 function setAngle(bone, degrees, axe = 'X') {
 	const radians = THREE.MathUtils.degToRad(degrees);
