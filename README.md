@@ -1,26 +1,29 @@
-<p align="center"><a href="http://lo-th.github.io/fullik/"><img src="http://lo-th.github.io/fullik/assets/logo.svg"/></a></p>
+<p align="center"><a href="http://lo-th.github.io/fullik/"><img src="http://lo-th.github.io/fullik/examples/assets/logo.svg"/></a></p>
 
-<p align="center">javascript fast iterative solver for Inverse Kinematics on three.js<br><br>
+<p align="center">Fast iterative solver for Inverse Kinematics on three.js<br>
+<p align="center"><a href="http://lo-th.github.io/fullik/examples/">LAUNCH DEMO</a></p><br><br>
+
+## Version 1.0.0
+
 is a conversion from java to <a href="https://github.com/FedUni/caliko">Caliko libs</a>, Caliko library is an implementation<br>
-of the <a href="http://www.andreasaristidou.com/FABRIK.html">FABRIK</a> inverse kinematics algorithm by Dr. Andreas Aristidou<br><br></p>
+of the <a href="http://www.andreasaristidou.com/FABRIK.html">FABRIK</a> inverse kinematics algorithm by Dr. Andreas Aristidou<br>
 
-<p align="center"><a href="http://lo-th.github.io/fullik/">LAUNCH DEMO</a></p>
+## Version 2.0.0
 
-<p align="center">
-Note: Fullik is now FIK<br>
-new Fullik.Bone() -> new FIK.Bone3D()<br>
-new Fullik.Bone() -> new FIK.Bone3D()<br>
-new Fullik.Chain() -> new FIK.Chain3D()<br>
-new Fullik.Structure() -> new FIK.Structure3D()<br>
-</p>
+Add more advanced use case for human or animal.<br>
+Optimization of library and add wiggle chain.<br>
+
+## Roadmap
+
+Clean tools, add doc, and more demo.<br> 
 
 ## Usage
 
 ```js
-const { Structure3D } = require('FIK');
+import * as FIK from './build/fik.module.js';
 const scene = new THREE.Scene();
 
-const solver = Structure3D(scene);
+const solver = FIK.Structure3D(scene);
 
 const n = {
      mesh : new THREE.Mesh( new THREE.SphereGeometry( 0.1, 6, 4 ),  new THREE.MeshStandardMaterial({color:0xFFFF00, wireframe:true }) ),

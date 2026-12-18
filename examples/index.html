@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<title>fiK</title>
+        <link rel="shortcut icon" href="../favicon.ico">
+		<style>
+			body {
+				margin:0;
+				font-family:"Lucida Console", Monaco, monospace;
+				font-size: 14px; 
+                color:#969796;
+				overflow: hidden;
+                z-index: 1;
+                background: radial-gradient(circle at 50% 15%, #28292e 15%, #121214 85%, #070708 100%);
+			}
+            body::before {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background-image: url("./assets/wall_4.png");
+                background-repeat: repeat;
+                background-size: 128px auto; 
+                opacity: 0.1;
+                z-index: -1;
+                pointer-events: none;
+            }
+
+            #debug { position:absolute; bottom:10px; left:10px; width:100%; text-align:left; pointer-events:none;}
+            #link { position:absolute; bottom:10px; right:10px; width:200px; text-align:right; pointer-events:auto; cursor:pointer; }
+
+		</style>
+	</head>
+<body>
+<div id="debug"></div>
+<div id="link">FULLIK GITHUB</div>
+
+<script type="importmap">
+{
+    "imports": { 
+        "three": "../libs/three/build/three.module.js",
+        "three/addons/": "../libs/three/examples/jsm/",
+        "tween": "../libs/tween.esm.js", 
+        "uil": "../libs/uil.module.min.js"
+    }
+}
+</script>
+
+<script type="module">
+
+    import * as THREE from 'three'
+    import * as UIL from 'uil'
+    import * as FIK from '../src/FIK.module.js';
+    import {Tween, Easing} from 'tween'
+    
+
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+    import { TransformControls } from 'three/addons/controls/TransformControls.js'
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    import { Ui } from './Ui.js'
+
+
+    let demos = {
+       '2D': 10,
+       '3D': 13,
+    }
+
+    let current = '3D';
+    let demone = ''
+
+    let extraUpdate = function(){};
+
+    let debug = document.getElementById('debug');
+
+    let link = document.getElementById('link');
+    link.addEventListener('click', function(){window.location.assign('https://github.com/lo-th/fullik');}, false );
+
+    //let fileName = '';
+
+    let targetTween = null; 
+
+	let gui, demoGroup, scene, camera, renderer, controler, ambientLight, lights, mesh, bones, skeletonHelper, control, ground, grid;
+
+	let target, effector;
+
+	let boxTarget , boxEffector;
+
+	let box = [];
+
+    let targets = [];
+
+    let goal = { x:0, y:30, z:0 };
+
+    let setting = {
+        fixed:true,
+        auto:false
+    }
+
+	let solver;
+	let defaultBoneDirection, defaultBoneLength;
+
+    let needSolverUpdate = true
+
+    window.tell = tell
+    window.FIK = FIK
+    window.THREE = THREE
+    window.addTarget = addTarget
+
+
+	function initScene () {
+
+        let w = window.innerWidth;
+        let h = window.innerHeight;
+
+		renderer = new THREE.WebGLRenderer( { antialias: true, alpha:true } );
+		renderer.setPixelRatio( window.devicePixelRatio );
+		renderer.setSize( w, h );
+        renderer.toneMapping = THREE.NeutralToneMapping;
+        renderer.toneMappingExposure = 1;
+        renderer.shadowMap.enabled = true;
+        //renderer.setClearColor( 0x222322, 0 );
+		document.body.appendChild( renderer.domElement );
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera( 60, w / h, 0.1, 2000 );
+		controler = new OrbitControls( camera, renderer.domElement );
+        controler.enableKeys = false;
+
+		const pmremGenerator = new THREE.PMREMGenerator( renderer );
+        scene.environment = pmremGenerator.fromScene( new RoomEnvironment(), 0.01 ).texture;
+        scene.environmentIntensity = 0.5
+
+		lights = [];
+		lights[ 0 ] = new THREE.DirectionalLight( 0xFFFFFF, 3 )//new THREE.SpotLight( 0xffffff, 1, 0, Math.PI / 2 );
+		//lights[ 1 ] = new THREE.PointLight( 0xFF8822, 1, 0 );
+		//lights[ 2 ] = new THREE.PointLight( 0x2288FF, 1, 0 );
+
+		lights[ 0 ].position.set( 0, 200, 0 );
+		//lights[ 1 ].position.set( 100, 200, 100 );
+		//lights[ 2 ].position.set( - 100, - 200, - 100 );
+
+		scene.add( lights[ 0 ] );
+		//scene.add( lights[ 1 ] );
+		//scene.add( lights[ 2 ] );
+
+        lights[ 0 ].castShadow = true;
+        const s = lights[ 0 ].shadow
+        s.mapSize.setScalar( 2048 );
+        s.camera.top = s.camera.right = 150
+        s.camera.bottom = s.camera.left = -150
+        s.camera.near = 100
+        s.camera.far = 400
+        s.bias = -0.0001
+
+		window.addEventListener( 'resize', resize, false );
+
+
+        let demo = location.hash.substr( 4 )|| 'demo_1';
+        let type = location.hash.substr( 1, 2 )|| '2D';
+
+        current = type
+    
+
+
+	    addGround()
+		initGui()
+
+        // FIK
+
+        defaultBoneDirection = FIK.Z_NEG;
+        defaultBoneLength = 10;
+
+        window.defaultBoneDirection = defaultBoneDirection
+        window.defaultBoneLength = defaultBoneLength
+
+        solver = current === '3D' ? new FIK.Structure3D( scene, THREE ) : new FIK.Structure2D( scene, THREE );
+
+        window.solver = solver
+
+        const ui = new Ui( startDemo, demo, type );
+
+	}
+
+    function resize(){
+
+        let w = window.innerWidth;
+        let h = window.innerHeight;
+
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize( w, h );
+
+    }
+
+    function addGround(){
+
+        if( current === '3D' ){
+
+            camera.position.set( 0,30,100 );
+            lights[ 0 ].position.set( 0, 200, 0 );
+            controler.update();
+
+            ground = new THREE.Mesh( new THREE.PlaneGeometry( 200, 200, 1, 1 ),  new THREE.ShadowMaterial({opacity:0.5}) );
+            ground.geometry.rotateX( -Math.PI * 0.5 );
+            ground.castShadow = false;
+            ground.receiveShadow = true;
+            ground.position.y = -5;
+            scene.add( ground );
+
+            grid = new THREE.PolarGridHelper( 100, 16, 8, 64, 0x0A0B0A, 0x070807 );
+            grid.position.y = -5.01;
+            scene.add( grid );
+
+        } else {
+
+            camera.position.set( 0,0,200 );
+            lights[ 0 ].position.set( 40, 100, 200 );
+            controler.update();
+
+            ground = new THREE.Mesh( new THREE.PlaneGeometry( 200, 200, 1, 1 ),  new THREE.ShadowMaterial({opacity:0.5}) );
+            //ground.geometry.applyMatrix( new THREE.Matrix4().makeRotationX(-Math.PI*0.5) );
+            ground.castShadow = false;
+            ground.receiveShadow = true;
+            ground.position.z = -5.01;
+            scene.add( ground );
+
+            grid = new THREE.GridHelper( 200, 16, 0x0A0B0A, 0x070807 );
+            grid.position.z = -5;
+            grid.rotation.x = -Math.PI*0.5;
+            scene.add( grid );
+
+        }
+
+    }
+
+    function removeGround(){
+
+        scene.remove( ground );
+        scene.remove( grid );
+
+    }
+
+    function orbitalMove( e ){
+
+        controler.enabled = !e.value;
+        setting.auto = false
+
+    }
+
+
+    function updateTarget ( v, id ){
+
+        id = id !== undefined ? id : 0;
+
+        if(!targets[id]) return;
+
+        let n = targets[id];
+
+        n.mesh.position.copy( v );
+        n.position = n.mesh.position;
+
+    }
+
+    function addTarget( position ){
+
+        //https://threejs.org/examples/?q=Transform#misc_controls_transform
+
+        let n = {
+            mesh : new THREE.Mesh( new THREE.SphereGeometry( 0.1, 6, 4 ),  new THREE.MeshStandardMaterial({color:0xFFFF00, wireframe:true }) ),
+            control : new TransformControls( camera, renderer.domElement ),
+        }
+
+        n.mesh.castShadow = true;
+        n.mesh.receiveShadow = false;
+
+        scene.add( n.mesh );
+        n.mesh.position.copy(position);
+        n.control.addEventListener( 'change', updateSolver );
+        n.control.addEventListener( 'dragging-changed', orbitalMove );
+
+        if(current==='2D'){
+            n.control.showZ = false
+        }
+
+        n.control.attach( n.mesh );
+        n.control.setSize(0.5);
+        //n.control.setMode('rotate')
+        //n.control.setMode('scale')
+        //scene.add( n.control );
+
+        const gizmo = n.control.getHelper();
+        scene.add( gizmo );
+
+        n.position = n.mesh.position;
+
+        targets.push(n);
+
+        window.targets = targets
+
+    }
+
+    function clearAllTargets(){
+
+        let n;
+        for( let i = 0; i < targets.length; i++ ){
+
+            n = targets[i];
+            n.control.detach( n.mesh );
+            scene.remove(n.mesh);
+
+            n.control.removeEventListener( 'change', updateSolver );
+            scene.remove(n.control);
+
+        }
+
+        targets = [];
+
+    }
+
+    function mode ( str ) {
+
+        if( str === current ) return;
+
+        current = str;
+
+        removeGround();
+
+        if(current==='2D'){
+
+            solver = new FIK.Structure2D( scene, THREE );
+
+        } else {
+
+            solver = new FIK.Structure3D( scene, THREE );
+
+        }
+
+        window.solver = solver
+
+        addGround();
+
+    
+    }
+
+
+	function initGui () {
+
+        gui = new UIL.Gui({ w:240, topClose: 'right' });
+
+        gui.add('title', { name:'OPTION', align:'center', weight:'bold', r:10 } );
+        gui.add('fps', { h:22, hplus:70, res:80 });
+
+        gui.add( setting, 'fixed' ).onChange(function(v) { solver.setFixedBaseMode(v); solver.update(); });
+        gui.add( setting, 'auto', { rename:'autoMove' } ).listen().onChange(function(v) { autoMove(); });
+
+       
+
+	}
+
+    function tell(s){
+
+        debug.innerHTML = s;
+
+    };
+
+    function updateSolver () {
+
+        
+        extraUpdate();
+        needSolverUpdate = true;
+        //solver.update();
+
+    }
+
+    function autoMove () {
+
+        if(!setting.auto) return;
+
+        targetTween = new Tween( goal ).to( {x:FIK.math.randInt(-50, 50), y:FIK.math.randInt(0, 50), z:current==='3D'? FIK.math.randInt(-50, 50):0}, 2000 )
+        .easing( Easing.Quadratic.Out )
+        .onUpdate( function() { updateTarget(goal); updateSolver(); } )
+        .onComplete( function() { autoMove(); } )
+        .start();
+
+    }
+
+    function render (time) {
+
+        requestAnimationFrame( render );
+        if( targetTween ) targetTween.update(time);
+
+        if(solver && needSolverUpdate){
+            solver.update();
+            needSolverUpdate = false;
+        }
+        renderer.render( scene, camera );
+
+    }
+
+
+    function resetDemo () {
+
+        extraUpdate = function(){};
+        clearAllTargets();
+        solver.clear();
+
+        
+
+    }
+
+    function startDemo ( code, name, type ) {
+
+        resetDemo();
+
+        if(type) mode(type)
+
+            // add basic target
+        addTarget( new THREE.Vector3(0, 30, 0) );
+        target = targets[0].position;
+
+        window.target = target
+
+
+
+        location.hash = current + '_' + name;
+
+        // 1. Supprimer l'ancien script de démo s'il existe déjà dans la page
+        const oldScript = document.getElementById('demo-script');
+        if (oldScript) {
+            oldScript.remove();
+        }
+
+        let oScript = document.createElement("script");
+        oScript.id = 'demo-script';
+        oScript.id = 'demo-script';
+        oScript.textContent = `(function() {\n${code}\n})();`;
+        document.body.appendChild(oScript);
+
+        solver.update();
+
+    }
+
+    function goLink(){
+
+        window.location.assign('https://github.com/lo-th/fullik');
+
+    }
+
+	initScene();
+	render();
+
+</script>
+</body>
+</html>

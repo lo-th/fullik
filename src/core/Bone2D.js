@@ -1,48 +1,46 @@
-import { END, START } from '../constants.js';
+import { Vector2 } from 'three';
+import { END } from '../constants.js';
 import { Joint2D } from './Joint2D.js';
-import { V2 } from '../math/V2.js';
-
+//import { V2 } from '../math/V2.js';
 
 export class Bone2D {
 
     constructor( Start, End, directionUV, length, clockwiseDegs, anticlockwiseDegs, color ) {
 
-        this.isBone2D = true
+        this.isBone2D = true;
 
-        this.start = new V2();
-        this.end = new V2();
+        this.start = new Vector2();
+        this.end = new Vector2();
         this.length = length || 0;
 
         this.joint = new Joint2D( clockwiseDegs, anticlockwiseDegs );
 
-        this.globalConstraintUV = new V2(1, 0);
+        this.globalConstraintUV = new Vector2( 1, 0 );
         this.boneConnectionPoint = END;
 
         this.color = color || null;
         this.name = '';
 
-        // init
+        if ( Start ) this.setStartLocation( Start );
 
-        this.setStartLocation( Start );
-
-        if( End ){ 
+        if ( End ) {
 
             this.setEndLocation( End );
-            if( this.length === 0 ) this.length = this.getLength();
+            if ( this.length === 0 ) this.length = this.getLength();
 
         } else if ( directionUV ) {
 
-            this.setEndLocation( this.start.plus( directionUV.normalised().multiplyScalar( this.length ) ) );
-            
+            this.end.copy( directionUV ).normalize().multiplyScalar( this.length ).add( this.start );
+
         }
 
     }
 
     clone() {
 
-        let b = new Bone2D( this.start, this.end );
+        const b = new Bone2D( this.start, this.end );
         b.length = this.length;
-        b.globalConstraintUV = this.globalConstraintUV;
+        b.globalConstraintUV.copy( this.globalConstraintUV );
         b.boneConnectionPoint = this.boneConnectionPoint;
         b.joint = this.joint.clone();
         b.color = this.color;
@@ -83,15 +81,22 @@ export class Bone2D {
 
     }
 
-    setLengt( length ) {
+    setLength( length ) {
 
         if ( length > 0 ) this.length = length;
 
     }
 
+    // Alias rétrocompatible
+    setLengt( length ) {
+
+        this.setLength( length );
+
+    }
+
     setGlobalConstraintUV( v ) {
 
-        this.globalConstraintUV = v;
+        this.globalConstraintUV.copy( v );
 
     }
 
@@ -115,12 +120,11 @@ export class Bone2D {
 
     }
 
-    setJointConstraintCoordinateSystem ( coordSystem ) {
+    setJointConstraintCoordinateSystem( coordSystem ) {
 
         this.joint.setConstraintCoordinateSystem( coordSystem );
 
     }
-
 
     // GET
 
@@ -129,16 +133,16 @@ export class Bone2D {
         return this.globalConstraintUV;
 
     }
-    
+
     getBoneConnectionPoint() {
 
         return this.boneConnectionPoint;
 
     }
 
-    getDirectionUV() {
+    getDirectionUV( target = new Vector2() ) {
 
-        return this.end.minus( this.start ).normalize();
+        return target.subVectors( this.end, this.start ).normalize();
 
     }
 
@@ -147,6 +151,5 @@ export class Bone2D {
         return this.start.distanceTo( this.end );
 
     }
-    
 
 }

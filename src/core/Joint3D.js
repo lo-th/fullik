@@ -1,7 +1,7 @@
-import { V3 } from '../math/V3.js';
+import { Vector3 } from 'three';
+//import { V3 } from '../math/V3.js';
 import { math } from '../math/Math.js';
 import { J_BALL, J_GLOBAL, J_LOCAL } from '../constants.js';
-
 
 export class Joint3D {
 
@@ -15,15 +15,15 @@ export class Joint3D {
 
         this.freeHinge = true;
 
-        this.rotationAxisUV = new V3();
-        this.referenceAxisUV = new V3();
+        this.rotationAxisUV = new Vector3();
+        this.referenceAxisUV = new Vector3();
         this.type = J_BALL;
 
     }
 
     clone() {
 
-        let j = new this.constructor();
+        const j = new this.constructor();
         j.type = this.type;
         j.rotor = this.rotor;
         j.max = this.max;
@@ -32,22 +32,22 @@ export class Joint3D {
         j.rotationAxisUV.copy( this.rotationAxisUV );
         j.referenceAxisUV.copy( this.referenceAxisUV );
 
-        return j
+        return j;
 
     }
 
     testAngle() {
 
-        if( this.max === math.PI && this.min === -math.PI ) this.freeHinge = true;
-        else this.freeHinge = false;
+        this.freeHinge = (
+            math.nearEquals( this.max, math.PI, 0.0001 ) &&
+            math.nearEquals( this.min, -math.PI, 0.0001 )
+        );
 
     }
 
     validateAngle( a ) {
 
-        a = a < 0 ? 0 : a;
-        a = a > 180 ? 180 : a;
-        return a;
+        return a < 0 ? 0 : ( a > 180 ? 180 : a );
 
     }
 
@@ -55,15 +55,13 @@ export class Joint3D {
 
         this.rotor = this.validateAngle( angle ) * math.toRad;
         this.type = J_BALL;
-        
-    }
 
-    // Specify this joint to be a hinge with the provided settings
+    }
 
     setHinge( type, rotationAxis, clockwise, anticlockwise, referenceAxis ) {
 
         this.type = type;
-        if( clockwise < 0 ) clockwise *= -1;
+        if ( clockwise < 0 ) clockwise *= -1;
         this.min = -this.validateAngle( clockwise ) * math.toRad;
         this.max = this.validateAngle( anticlockwise ) * math.toRad;
 
@@ -78,13 +76,13 @@ export class Joint3D {
 
     getHingeReferenceAxis() {
 
-        return this.referenceAxisUV; 
+        return this.referenceAxisUV;
 
     }
 
     getHingeRotationAxis() {
 
-        return this.rotationAxisUV; 
+        return this.rotationAxisUV;
 
     }
 
@@ -98,7 +96,7 @@ export class Joint3D {
 
     setHingeClockwise( angle ) {
 
-        if( angle < 0 ) angle *= -1;
+        if ( angle < 0 ) angle *= -1;
         this.min = -this.validateAngle( angle ) * math.toRad;
         this.testAngle();
 
@@ -111,18 +109,16 @@ export class Joint3D {
 
     }
 
-    /*setHingeRotationAxis: function ( axis ) {
+    setHingeRotationAxis( axis ) {
 
         this.rotationAxisUV.copy( axis ).normalize();
 
-    },
+    }
 
-    setHingeReferenceAxis: function ( referenceAxis ) {
+    setHingeReferenceAxis( referenceAxis ) {
 
-        this.referenceAxisUV.copy( referenceAxis ).normalize(); 
+        this.referenceAxisUV.copy( referenceAxis ).normalize();
 
-    },*/
+    }
 
-    
-    
 }
