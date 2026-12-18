@@ -20,6 +20,7 @@ renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1;
 document.body.appendChild( renderer.domElement );
+  
 
 const orbit = new OrbitControls( camera, renderer.domElement );
 orbit.target.set( 0, 1.0, 0 );
