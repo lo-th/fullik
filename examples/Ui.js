@@ -24,7 +24,7 @@ export class Ui {
 
         currentType = type;
 
-        this.origin = location.origin
+        //this.origin = location.origin
 
 
 		const gui = new UIL.Gui({ w:240, topClose: 'left' });
@@ -57,13 +57,17 @@ export class Ui {
 
         if( type === 'ADV' ){
 
-            window.open(this.origin +"/examples/advanced/"+name+".html", "_self");
+            const path = currentType === 'ADV' ? './' + name + '.html' : './advanced/' + name + '.html';
+            window.open( path, "_self" );
+
+            //window.open(this.origin +"/examples/advanced/"+name+".html", "_self");
 
         } else {
 
             if( currentType==='ADV' ){
 
-                window.open(this.origin +"/examples/index.html#"+type+'_'+name, "_self");
+                //window.open(this.origin +"/examples/index.html#"+type+'_'+name, "_self");
+                window.open( "../index.html#" + type + '_' + name, "_self" );
 
             } else {
 
