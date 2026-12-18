@@ -1,14 +1,17 @@
-import {  NONE, GLOBAL_ROTOR, GLOBAL_HINGE, LOCAL_ROTOR, LOCAL_HINGE, J_BALL, J_GLOBAL, J_LOCAL, END, START } from '../constants.js';
-import { math } from '../math/Math.js';
-import { M3 } from '../math/M3.js';
+import { Vector3, Matrix3 } from 'three';
 
-//import * as THREE from 'three'
+import { NONE, GLOBAL_ROTOR, GLOBAL_HINGE, LOCAL_ROTOR, LOCAL_HINGE, J_BALL, J_GLOBAL, J_LOCAL, END, START } from '../constants.js';
+import { Tools } from './Tools.js';
+import { math } from '../math/Math.js';
+import { BoneHelper } from '../helper/BoneHelper.js';
+
+const _dir = new Vector3();
+const _uv = new Vector3();
+const _lookAt = new Vector3();
 
 export class Structure3D {
 
-    constructor( scene, THREE ) {
-
-        this.THREE = THREE
+    constructor( scene ) {
 
         this.isStructure3D = true;
 
@@ -21,7 +24,7 @@ export class Structure3D {
 
         this.scene = scene || null;
 
-        this.tmpMtx = new M3();
+        this.tmpMtx = new Matrix3();
 
         this.isWithMesh = false;
 
@@ -30,87 +33,54 @@ export class Structure3D {
     update() {
 
         let chain, mesh, bone, target;
-        let hostChainNumber;
-        let hostBone, constraintType;
+        let hostChainNumber, hostBone, constraintType;
 
-        //let i =  this.numChains;
+        for ( let i = 0; i < this.numChains; i++ ) {
 
-        //while(i--){
-
-        for( let i = 0; i < this.numChains; i++ ){
-
-            chain = this.chains[i];
-            target = this.targets[i];
+            chain = this.chains[ i ];
+            target = this.targets[ i ];
 
             hostChainNumber = chain.getConnectedChainNumber();
 
-            if ( hostChainNumber !== -1 ){
+            if ( hostChainNumber !== -1 ) {
 
-                hostBone  = this.chains[ hostChainNumber ].bones[ chain.getConnectedBoneNumber() ];
+                hostBone = this.chains[ hostChainNumber ].bones[ chain.getConnectedBoneNumber() ];
 
                 chain.setBaseLocation( chain.getBoneConnectionPoint() === START ? hostBone.start : hostBone.end );
 
-                // Now that we've clamped the base location of this chain to the start or end point of the bone in the chain we are connected to, it's
-                // time to deal with any base bone constraints...
-
                 constraintType = chain.getBaseboneConstraintType();
 
-                switch (constraintType){
+                switch ( constraintType ) {
 
-                    case NONE:         // Nothing to do because there's no basebone constraint
-                    case GLOBAL_ROTOR: // Nothing to do because the basebone constraint is not relative to bones in other chains in this structure
-                    case GLOBAL_HINGE: // Nothing to do because the basebone constraint is not relative to bones in other chains in this structure
+                    case NONE:
+                    case GLOBAL_ROTOR:
+                    case GLOBAL_HINGE:
                         break;
-                        
-                    // If we have a local rotor or hinge constraint then we must calculate the relative basebone constraint before calling solveForTarget
+
                     case LOCAL_ROTOR:
                     case LOCAL_HINGE:
 
-                    //chain.resetTarget(); // ??
+                        hostBone.getDirectionUV( _dir );
+                        math.createRotationMatrix( _dir, this.tmpMtx );
+                        //this.tmpMtx.createRotationMatrix( _dir );
 
-                    // Get the direction of the bone this chain is connected to and create a rotation matrix from it.
-                    this.tmpMtx.createRotationMatrix( hostBone.getDirectionUV() );
-                    //let connectionBoneMatrix = new FIK.M3().createRotationMatrix( hostBone.getDirectionUV() );
-                        
-                    // We'll then get the basebone constraint UV and multiply it by the rotation matrix of the connected bone 
-                    // to make the basebone constraint UV relative to the direction of bone it's connected to.
-                    //let relativeBaseboneConstraintUV = connectionBoneMatrix.times( c.getBaseboneConstraintUV() ).normalize();
-                    let relativeBaseboneConstraintUV = chain.getBaseboneConstraintUV().clone().applyM3( this.tmpMtx );
-                            
-                    // Update our basebone relative constraint UV property
-                    chain.setBaseboneRelativeConstraintUV( relativeBaseboneConstraintUV );
-                        
-                    // Update the relative reference constraint UV if we hav a local hinge
-                    if (constraintType === LOCAL_HINGE )
-                        chain.setBaseboneRelativeReferenceConstraintUV( chain.bones[0].joint.getHingeReferenceAxis().clone().applyM3( this.tmpMtx ) );
-                        
-                    break;
+                        _uv.copy( chain.getBaseboneConstraintUV() ).applyMatrix3( this.tmpMtx ).normalize();
+                        chain.setBaseboneRelativeConstraintUV( _uv );
+
+                        if ( constraintType === LOCAL_HINGE ) {
+                            _uv.copy( chain.bones.at( 0 ).joint.getHingeReferenceAxis() ).applyMatrix3( this.tmpMtx ).normalize();
+                            chain.setBaseboneRelativeReferenceConstraintUV( _uv );
+                        }
+                        break;
 
                 }
-
-                
-                
 
             }
 
-            // Finally, update the target and solve the chain
-
-            if ( !chain.useEmbeddedTarget ) chain.solveForTarget( target );
-            else chain.solveForEmbeddedTarget();
-
-            // update 3d mesh
-
-            if( this.isWithMesh ){
-
-                mesh = this.meshChains[i];
-
-                for ( let j = 0; j < chain.numBones; j++ ) {
-                    bone = chain.bones[j];
-                    mesh[j].position.copy( bone.start );
-                    mesh[j].lookAt( bone.end );
-                    if(mesh[j].userData.extra) mesh[j].userData.extra.lookAt( bone.start.clone().add(bone.dir) );
-                }
-
+            if ( !chain.useEmbeddedTarget ) {
+                if ( target ) chain.solveForTarget( target );
+            } else {
+                chain.solveForEmbeddedTarget();
             }
 
         }
@@ -121,11 +91,9 @@ export class Structure3D {
 
         this.clearAllBoneMesh();
 
-        let i, j;
-
-        i = this.numChains;
-        while(i--){
-            this.remove(i);
+        let i = this.numChains;
+        while ( i-- ) {
+            this.remove( i );
         }
 
         this.chains = [];
@@ -137,31 +105,32 @@ export class Structure3D {
     add( chain, target, meshBone ) {
 
         this.chains.push( chain );
-         
-        this.targets.push( target ); 
-        this.numChains ++;
+        this.targets.push( target || null );
+        this.numChains++;
 
-        if( meshBone ) this.addChainMeshs( chain );; 
+        if ( meshBone ) this.addChainMeshs( chain );
 
     }
 
     remove( id ) {
 
-        this.chains[id].clear();
-        this.chains.splice(id, 1);
-        this.meshChains.splice(id, 1);
-        this.targets.splice(id, 1);
-        this.numChains --;
+        if ( id < 0 || id >= this.numChains ) return;
+
+        this.chains[ id ].clear();
+        this.chains.splice( id, 1 );
+        if ( this.meshChains[ id ] ) this.meshChains.splice( id, 1 );
+        this.targets.splice( id, 1 );
+        this.numChains--;
 
     }
 
     setFixedBaseMode( value ) {
 
-        this.fixedBaseMode = value; 
+        this.fixedBaseMode = value;
         let i = this.numChains, host;
-        while(i--){
-            host = this.chains[i].getConnectedChainNumber();
-            if( host===-1 ) this.chains[i].setFixedBaseMode( this.fixedBaseMode );
+        while ( i-- ) {
+            host = this.chains[ i ].getConnectedChainNumber();
+            if ( host === -1 ) this.chains[ i ].setFixedBaseMode( this.fixedBaseMode );
         }
 
     }
@@ -172,207 +141,86 @@ export class Structure3D {
 
     }
 
-    getChain(id) {
+    getChain( id ) {
 
-        return this.chains[id];
+        return this.chains[ id ];
 
     }
 
     connectChain( Chain, chainNumber, boneNumber, point, target, meshBone, color ) {
 
-        let c = chainNumber;
-        let n = boneNumber;
+        const c = chainNumber;
+        const n = boneNumber;
 
-        if ( chainNumber > this.numChains ) return;
-        if ( boneNumber > this.chains[chainNumber].numBones ) return;
+        point = point || 'end';
 
-        // Make a copy of the provided chain so any changes made to the original do not affect this chain
-        let chain = Chain.clone();//new Fullik.Chain( newChain );
-        if( color !== undefined ) chain.setColor( color );
+        if ( c < 0 || c >= this.numChains ) { Tools.error( 'Chain does not exist!' ); return; }
+        if ( n < 0 || n >= this.chains[ c ].numBones ) { Tools.error( 'Bone does not exist!' ); return; }
 
-        // Connect the copy of the provided chain to the specified chain and bone in this structure
-        //chain.connectToStructure( this, chainNumber, boneNumber );
+        const chain = Chain.clone();
+        if ( color !== undefined ) chain.setColor( color );
 
         chain.setBoneConnectionPoint( point === 'end' ? END : START );
         chain.setConnectedChainNumber( c );
         chain.setConnectedBoneNumber( n );
 
-        // The chain as we were provided should be centred on the origin, so we must now make it
-        // relative to the start location of the given bone in the given chain.
-
-        let position = point === 'end' ? this.chains[ c ].bones[ n ].end : this.chains[ c ].bones[ n ].start;
-         
+        const position = point === 'end' ? this.chains[ c ].bones[ n ].end : this.chains[ c ].bones[ n ].start;
 
         chain.setBaseLocation( position );
-        // When we have a chain connected to a another 'host' chain, the chain is which is connecting in
-        // MUST have a fixed base, even though that means the base location is 'fixed' to the connection
-        // point on the host chain, rather than a static location.
         chain.setFixedBaseMode( true );
 
-        // Translate the chain we're connecting to the connection point
-        for ( let i = 0; i < chain.numBones; i++ ){
-
-            chain.bones[i].start.add( position );
-            chain.bones[i].end.add( position );
-
+        for ( let i = 0; i < chain.numBones; i++ ) {
+            chain.bones[ i ].start.add( position );
+            chain.bones[ i ].end.add( position );
         }
-        
+
         this.add( chain, target, meshBone );
 
     }
-
-
     // 3D THREE
 
-    addChainMeshs( chain, id ) {
+    addChainMeshs( chain ) {
 
         this.isWithMesh = true;
+        this.meshChains.push( [] );
 
-        let meshBone = [];
-        let lng  = chain.bones.length;
-        for(let i = 0; i < lng; i++ ){
-            meshBone.push( this.addBoneMesh( chain.bones[i], i-1, meshBone, chain ));
+        if ( !this._batchRenderer && this.scene ) {
+            this._batchRenderer = new BoneHelper( {
+                dotSize: 1,
+                lineWidth: 0.75,
+                is2D: false,
+                taper: true
+            } );
+            this.scene.add( this._batchRenderer );
         }
 
-        this.meshChains.push( meshBone );
+        this._rebuildBatch();
 
     }
 
-    addBoneMesh( bone, prev, ar, chain ) {
+    _rebuildBatch() {
 
-        let s = 2, r = 2, a1, a2, axe;
-        let size = bone.length;
-        let color = bone.color;
-        let g = new this.THREE.CylinderGeometry ( 1, 0.5, size, 4 );
-        g.rotateX( -Math.PI * 0.5 );
-        g.translate( 0, 0, size*0.5 );
-        //g.applyMatrix4( new this.THREE.Matrix4().makeRotationX( -Math.PI*0.5 ) )
-        //g.applyMatrix4( new this.THREE.Matrix4().makeTranslation( 0, 0, size*0.5 ) );
-        let m = new this.THREE.MeshStandardMaterial({ color:color, wireframe:false, shadowSide:this.THREE.DoubleSide });
-
-        let m2 = new this.THREE.MeshBasicMaterial({ wireframe : true });
-        //let m4 = new this.THREE.MeshBasicMaterial({ wireframe : true, color:color, transparent:true, opacity:0.3 });
-
-        let extraMesh = null;
-        let extraGeo;
-
-        let type = bone.joint.type;
-        switch(type){
-            case J_BALL :
-                m2.color.setHex(0xFF6600);
-                let angle = bone.joint.rotor;
-             
-                if(angle === Math.PI) break;
-                s = 2//size/4;
-                r = 2;//
-                extraGeo = new this.THREE.CylinderGeometry ( 0, r, s, 6,1, true );
-                extraGeo.rotateX( -Math.PI * 0.5 );
-                extraGeo.translate(  0, 0, s*0.5 );
-                //extraGeo.applyMatrix4( new this.THREE.Matrix4().makeRotationX( -Math.PI*0.5 ) )
-                //extraGeo.applyMatrix4( new this.THREE.Matrix4().makeTranslation( 0, 0, s*0.5 ) );
-                extraMesh = new this.THREE.Mesh( extraGeo,  m2 );
-            break;
-            case J_GLOBAL :
-            axe =  bone.joint.getHingeRotationAxis();
-            a1 = bone.joint.min;
-            a2 = bone.joint.max;
-            r = 2;
-            //console.log('global', a1, a2)
-            m2.color.setHex(0xFFFF00);
-            extraGeo = new this.THREE.CircleGeometry( r, 12, a1, -a1+a2 );
-
-            
-            extraGeo.rotateX( -Math.PI * 0.5 );
-            //extraGeo.applyMatrix4( new this.THREE.Matrix4().makeRotationX( -Math.PI*0.5 ) );
-            if( axe.z === 1 ) extraGeo.rotateX( -Math.PI * 0.5 );//extraGeo.applyMatrix4( new this.THREE.Matrix4().makeRotationX( -Math.PI*0.5 ) );
-            if( axe.y === 1 ) {extraGeo.rotateY( -Math.PI * 0.5 );  extraGeo.rotateX( -Math.PI * 0.5 ) }//{extraGeo.applyMatrix4( new this.THREE.Matrix4().makeRotationY( -Math.PI*0.5 ) );extraGeo.applyMatrix4( new this.THREE.Matrix4().makeRotationX( -Math.PI*0.5 ) );}
-            if( axe.x === 1 ) {extraGeo.rotateY( Math.PI * 0.5 );/*extraGeo.applyMatrix4(new this.THREE.Matrix4().makeRotationY( Math.PI*0.5 ));*/}
-
-            extraMesh = new this.THREE.Mesh( extraGeo,  m2 );
-            break;
-            case J_LOCAL :
-
-            axe =  bone.joint.getHingeRotationAxis();
-            a1 = bone.joint.min;
-            a2 = bone.joint.max;
-            r = 2;
-            
-            m2.color.setHex(0x00FFFF);
-            extraGeo = new this.THREE.CircleGeometry( r, 12, a1, -a1+a2 );
-            extraGeo.rotateX( -Math.PI * 0.5 )
-
-           // extraGeo.applyMatrix4( new this.THREE.Matrix4().makeRotationX( -Math.PI*0.5 ) );
-            if( axe.z === 1 ) { extraGeo.rotateY( -Math.PI * 0.5 ); extraGeo.rotateX( Math.PI * 0.5 ); }
-            if( axe.x === 1 ) extraGeo.rotateZ( -Math.PI * 0.5 )
-            if( axe.y === 1 ) { extraGeo.rotateX( Math.PI * 0.5 ); extraGeo.rotateY( Math.PI * 0.5 ) }
-
-            /*if( axe.z === 1 ) { extraGeo.applyMatrix4( new this.THREE.Matrix4().makeRotationY( -Math.PI*0.5 ) ); extraGeo.applyMatrix4( new this.THREE.Matrix4().makeRotationX( Math.PI*0.5 ) );}
-            if( axe.x === 1 ) extraGeo.applyMatrix4( new this.THREE.Matrix4().makeRotationZ( -Math.PI*0.5 ) );
-            if( axe.y === 1 ) { extraGeo.applyMatrix4( new this.THREE.Matrix4().makeRotationX( Math.PI*0.5 ) ); extraGeo.applyMatrix4(new this.THREE.Matrix4().makeRotationY( Math.PI*0.5 ));}*/
-
-            extraMesh = new this.THREE.Mesh( extraGeo,  m2 );
-            break;
-        }
-
-        const axis = new this.THREE.AxesHelper(2);
-        //let bw = new this.THREE.Mesh( g,  m4 );
-
-        let b = new this.THREE.Mesh( g,  m );
-
-        b.add(axis);
-        //b.add(bw);
-        this.scene.add( b );
-
-        b.castShadow = true;
-        b.receiveShadow = true;
-
-        if( prev !== -1 ){
-            if( extraMesh !== null ){ 
-                if(type!==J_GLOBAL){
-                    extraMesh.position.z = chain.bones[prev].length;
-                    ar[prev].add( extraMesh );
-                } else {
-                    b.add( extraMesh );
-                    b.userData.extra = extraMesh;
-                    b.userData.axe = axe;
-                    //extraMesh.position=(b.position)
-                    //this.scene.add( extraMesh )
-                }
-                
-            }
-        } else {
-             if( extraMesh !== null ){ 
-
-                b.add( extraMesh );
-                b.userData.extra = extraMesh;
-                b.userData.axe =new this.THREE.Vector3(0,0,1);
-                //extraMesh.position=(b.position)
-                //this.scene.add( extraMesh )
+        if ( !this._batchRenderer ) return;
+        const allBones = [];
+        for ( let i = 0; i < this.chains.length; i ++ ) {
+            const c = this.chains[ i ];
+            for ( let j = 0; j < c.numBones; j ++ ) {
+                allBones.push( { bone: c.bones[ j ], color: c.bones[ j ].color } );
             }
         }
-       
-        return b;
+        this._batchRenderer.setBones( allBones );
 
     }
 
     clearAllBoneMesh() {
 
-        if(!this.isWithMesh) return;
-
-        let i, j, b;
-
-        i = this.meshChains.length;
-        while(i--){
-            j = this.meshChains[i].length;
-            while(j--){
-                b = this.meshChains[i][j];
-                this.scene.remove( b );
-                b.geometry.dispose();
-                b.material.dispose();
-            }
-            this.meshChains[i] = [];
+        if ( this._batchRenderer ) {
+            this._batchRenderer.dispose();
+            if ( this._batchRenderer.parent ) this._batchRenderer.parent.remove( this._batchRenderer );
+            this._batchRenderer = null;
         }
         this.meshChains = [];
+        this.isWithMesh = false;
 
     }
 

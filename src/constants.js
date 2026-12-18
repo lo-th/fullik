@@ -1,12 +1,11 @@
+import { Vector3, Vector2 } from 'three';
+
 /*
  * A list of constants built-in for
  * the Fik engine.
  */
-import { V3 } from './math/V3.js';
-import { V2 } from './math/V2.js';
-import { M3 } from './math/M3.js';
 
-export const REVISION = '1.4.0';
+export const REVISION = '2.0.0';
 
 export const PRECISION = 0.001;
 export const PRECISION_DEG = 0.01;
@@ -36,17 +35,21 @@ export const END = 21;
 
 // Define world-space axis
 
-export const X_AXE = new V3( 1, 0, 0 );
-export const Y_AXE = new V3( 0, 1, 0 );
-export const Z_AXE = new V3( 0, 0, 1 );
+export const X_AXE = new Vector3( 1, 0, 0 );
+export const Y_AXE = new Vector3( 0, 1, 0 );
+export const Z_AXE = new Vector3( 0, 0, 1 );
 
-export const X_NEG = new V3( -1, 0, 0 );
-export const Y_NEG = new V3( 0, -1, 0 );
-export const Z_NEG = new V3( 0, 0, -1 );
+export const X_NEG = new Vector3( -1, 0, 0 );
+export const Y_NEG = new Vector3( 0, -1, 0 );
+export const Z_NEG = new Vector3( 0, 0, -1 );
 
 // Define world-space 2D cardinal axes
 
-export const UP = new V2( 0, 1 );
-export const DOWN = new V2( 0, -1 );
-export const LEFT = new V2( -1, 0 );
-export const RIGHT = new V2( 1, 0 );
+export const UP = new Vector2( 0, 1 );
+export const DOWN = new Vector2( 0, -1 );
+export const LEFT = new Vector2( -1, 0 );
+export const RIGHT = new Vector2( 1, 0 );
+
+
+export { Vector2 as V2 };
+export { Vector3 as V3 };

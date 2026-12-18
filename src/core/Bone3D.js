@@ -1,20 +1,18 @@
-import { END, START } from '../constants.js';
+import { Vector3 } from 'three';
+import { END } from '../constants.js';
 import { Joint3D } from './Joint3D.js';
-import { V3 } from '../math/V3.js';
-
 
 export class Bone3D {
 
     constructor( startLocation, endLocation, directionUV, length, color ) {
 
-        this.isBone3D = true
+        this.isBone3D = true;
 
         this.joint = new Joint3D();
-        this.start = new V3();
-        this.end = new V3();
+        this.start = new Vector3();
+        this.end = new Vector3();
+        this.dir = new Vector3();
 
-        this.dir = new V3();
-        
         this.boneConnectionPoint = END;
         this.length = 0;
 
@@ -22,35 +20,48 @@ export class Bone3D {
         this.name = '';
 
         this.init( startLocation, endLocation, directionUV, length );
-        this.dir = this.getDirection()
+        this.getDirectionUV( this.dir );
 
     }
 
-    init( startLocation, endLocation, directionUV, length ){
+    init( startLocation, endLocation, directionUV, length ) {
 
-        this.setStartLocation( startLocation );
-        if( endLocation ){ 
+        if ( startLocation ) this.setStartLocation( startLocation );
+
+        if ( endLocation ) {
+
             this.setEndLocation( endLocation );
             this.length = this.getLength();
 
-        } else {
-            this.setLength( length );
-            this.setEndLocation( this.start.plus( directionUV.normalised().multiplyScalar( length ) ) );
-        }
+        } else if ( directionUV ) {
 
-        
+            this.setLength( length );
+            this.end.copy( directionUV ).normalize().multiplyScalar( this.length ).add( this.start );
+
+        }
 
     }
 
     clone() {
 
-        let b = new this.constructor( this.start, this.end );
+        const b = new this.constructor( this.start, this.end );
+        b.length = this.length;
+        b.dir.copy( this.dir );
+        b.boneConnectionPoint = this.boneConnectionPoint;
         b.joint = this.joint.clone();
+        b.color = this.color;
+        b.name = this.name;
         return b;
 
     }
 
     // SET
+
+    setName( name ) {
+
+        this.name = name;
+
+    }
 
     setColor( c ) {
 
@@ -65,7 +76,6 @@ export class Bone3D {
     }
 
     setHingeClockwise( angle ) {
-
 
         this.joint.setHingeClockwise( angle );
 
@@ -85,19 +95,13 @@ export class Bone3D {
 
     setStartLocation( location ) {
 
-        this.start.copy ( location );
+        this.start.copy( location );
 
     }
 
     setEndLocation( location ) {
 
-        this.end.copy ( location );
-
-    }
-
-    getDirection() {
-
-        return this.end.clone().min( this.start ).normalize();
+        this.end.copy( location );
 
     }
 
@@ -113,7 +117,6 @@ export class Bone3D {
 
     }
 
-
     // GET
 
     getBoneConnectionPoint() {
@@ -122,13 +125,19 @@ export class Bone3D {
 
     }
 
-    getDirectionUV () {
+    getDirection( target = new Vector3() ) {
 
-        return this.end.minus( this.start ).normalize();
+        return this.getDirectionUV( target );
 
     }
 
-    getLength(){
+    getDirectionUV( target = new Vector3() ) {
+
+        return target.subVectors( this.end, this.start ).normalize();
+
+    }
+
+    getLength() {
 
         return this.start.distanceTo( this.end );
 

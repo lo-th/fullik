@@ -1,5 +1,5 @@
 import { math } from '../math/Math.js';
-import { J_LOCAL, J_GLOBAL } from '../constants.js';
+import { J_LOCAL } from '../constants.js';
 
 export class Joint2D {
 
@@ -9,16 +9,16 @@ export class Joint2D {
 
         this.coordinateSystem = coordSystem || J_LOCAL;
 
-        if( clockwise < 0 ) clockwise *= -1;
+        if ( clockwise < 0 ) clockwise *= -1;
 
-        this.min = clockwise !== undefined ? -clockwise * math.toRad : -math.PI;
-        this.max = antiClockwise !== undefined ? antiClockwise * math.toRad : math.PI;
-        
+        this.min = clockwise !== undefined ? -this.validateAngle( clockwise ) * math.toRad : -math.PI;
+        this.max = antiClockwise !== undefined ? this.validateAngle( antiClockwise ) * math.toRad : math.PI;
+
     }
 
     clone() {
 
-        let j = new this.constructor();
+        const j = new this.constructor();
         j.coordinateSystem = this.coordinateSystem;
         j.max = this.max;
         j.min = this.min;
@@ -28,9 +28,7 @@ export class Joint2D {
 
     validateAngle( a ) {
 
-        a = a < 0 ? 0 : a;
-        a = a > 180 ? 180 : a;
-        return a;
+        return a < 0 ? 0 : ( a > 180 ? 180 : a );
 
     }
 
@@ -46,17 +44,15 @@ export class Joint2D {
 
     setClockwiseConstraintDegs( angle ) {
 
-        // 0 to -180 degrees represents clockwise rotation
-        if( angle < 0 ) angle *= -1;
-        this.min = - (this.validateAngle( angle ) * math.toRad);
-        
+        if ( angle < 0 ) angle *= -1;
+        this.min = -( this.validateAngle( angle ) * math.toRad );
+
     }
 
     setAnticlockwiseConstraintDegs( angle ) {
 
-        // 0 to 180 degrees represents anti-clockwise rotation
         this.max = this.validateAngle( angle ) * math.toRad;
-        
+
     }
 
     setConstraintCoordinateSystem( coordSystem ) {
@@ -64,7 +60,6 @@ export class Joint2D {
         this.coordinateSystem = coordSystem;
 
     }
-
 
     // GET
 
